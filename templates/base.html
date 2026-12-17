@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CloudBank Analytics{% endblock %}</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/minimalist.min.css">
+
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Custom styles -->
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --bg-secondary: #12121a;
+            --fg: #e8e8f0;
+            --muted: #6b6b80;
+            --accent: #00d4aa;
+            --accent-dim: #00d4aa33;
+            --danger: #ff4757;
+            --warning: #ffa502;
+            --info: #38bdf8;
+            --card: #1a1a24;
+            --border: #2a2a3a;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+        }
+
+        .bg-pattern {
+            background-image:
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.03;
+        }
+
+        .nav-link {
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #00a080);
+            color: white;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 212, 170, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 212, 170, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--card);
+            color: var(--fg);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .form-input {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .flash-success {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 8px 0;
+        }
+
+        .flash-warning {
+            background: #fff4e5;
+            color: #ffa502;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 8px 0;
+            border: 1px solid #ffa50233;
+        }
+
+        .flash-danger {
+            background: #ffeef0;
+            color: #ff4757;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 8px 0;
+            border: 1px solid #ff475733;
+        }
+
+        .inr-amount {
+            font-family: 'Inter', monospace;
+        }
+
+        .badge-analyst {
+            background: #6366f1;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-customer {
+            background: #10b981;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .stat-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (max-width: 640px) {
+            .mobile-full-width {
+                width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-pattern">
+
+    <!-- Navigation -->
+    <nav class="bg-bg-secondary border-b border-border fixed top-0 left-0 right-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-accent flex items-center justify-center">
+                        <i class="fa fa-shield-alt text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-accent">CloudBank Analytics</h1>
+                </div>
+
+                <!-- User menu -->
+                <div class="flex items-center gap-4">
+                    <!-- User info -->
+                    <div class="hidden md:flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-border flex items-center justify-center text-muted">
+                            <i class="fa fa-user"></i>
+                        </div>
+                        <span class text-sm text-muted>
+                            {{ current_user.full_name if current_user.is_authenticated else 'Guest' }}
+                        </span>
+                    </div>
+
+                    <a href="{{ url_for('logout') }}" class="flex items-center gap-2 text-muted hover:text-accent transition-colors">
+                        <i class="fa fa-sign-out"></i>
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-20 pb-16">
+        {% with %|
+            {% set messages = get_flashed_messages(with_categories=true) %}
+        %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="{{ 'flash-' + category if not category.startswith('flash-') else category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-bg-secondary border-t border-border pt-8 pb-4 fixed bottom-0 left-0 right-0">
+        <div class="max-w-7xl mx-auto px-6 text-sm text-muted">
+            <p>&copy; {{ datetime.now().year }} CloudBank Analytics. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Optional: Alpine.js for interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.0/dist/cdn.min.js"></script>
+</body>
+</html>

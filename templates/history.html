@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Transaction History - CloudBank Analytics{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-6 py-24">
+    <div class="bg-card rounded-2xl p-8 border border-border">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+            <h2 class="text-2xl font-bold text-fg">Transaction History</h2>
+            <div class="flex items-center gap-4">
+                <small class="text-muted text-sm">
+                    Account: {{ account_id }}
+                </small>
+            </div>
+        </div>
+
+        {% with %|
+            {% set messages = get_flashed_messages(with_categories=true) %}
+        %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="{{ 'flash-' + category if not category.startswith('flash-') else category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Filter Form -->
+        <div class="card p-6 mb-6">
+            <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-2xl">
+                <div>
+                    <label for="type" class="block text-sm font-medium mb-1">Filter by Type</label>
+                    <select name="type" id="type" class="form-input w-full px-4 py-2 rounded-xl">
+                        <option value="">All Types</option>
+                        <option value="DEPOSIT" {% if tx_type_filter == 'DEPOSIT' %}selected{% endif %}>Deposit</option>
+                        <option value="WITHDRAWAL" {% if tx_type_filter == 'WITHDRAWAL' %}selected{% endif %}>Withdrawal</option>
+                        <option value="TRANSFER_IN" {% if tx_type_filter == 'TRANSFER_IN' %}selected{% endif %}>Transfer In</option>
+                        <option value="TRANSFER_OUT" {% if tx_type_filter == 'TRANSFER_OUT' %}selected{% endif %}>Transfer Out</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="start_date" class="block text-sm font-medium mb-1">From</label>
+                    <input type="date" name="start_date" id="start_date"
+                           class="form-input w-full px-4 py-2 rounded-xl"
+                           value="{{ start_date }}">
+                </div>
+
+                <div>
+                    <label for="end_date" class="block text-sm font-medium mb-1">To</label>
+                    <input type="date" name="end_date" id="end_date"
+                           class="form-input w-full px-4 py-2 rounded-xl"
+                           value="{{ end_date }}">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1"></label>
+                    <button type="submit"
+                            class="btn-secondary w-full px-6 py-2 rounded-xl text-sm">
+                        <i class="fa fa-filter mr-2"></i>Apply Filters
+                    </button>
+                    <a href="{{ url_for('history') }}"
+                       class="text-muted text-sm hover:underline transition-colors ml-2">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        {% if transactions %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full">
+                <thead>
+                    <tr class="text-xs text-muted border-b border-border">
+                        <th class="py-3 px-4 text-left widest">Date</th>
+                        <th class="py-3 px-4 text-left">Type</th>
+                        <th class="py-3 px-4 text-left">Amount</th>
+                        <th class="py-3 px-4 text-left">Counterparty</th>
+                        <th class="py-3 px-4 text-left">Description</th>
+                        <th class="py-3 px-4 text-left">Flagged</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr class="border-b last:border-0 {% if tx.flagged %}bg-card/50{% endif %}">
+                        <td class="py-3 px-4 text-xs capitalize">{{ tx.timestamp[:10] if tx.timestamp else '' }}</td>
+                        <td class="py-3 px-4 text-xs capitalize">
+                            <span class="px-2 py-0.5 rounded text-xxs font-medium"
+                                  {% if tx.type == 'DEPOSIT %}"bg-accent-dim text-accent"{% elif tx.type == 'WITHDRAWAL %}"bg-danger text-white"{% elif tx.type == 'TRANSFER_OUT %}"bg-warning text-gray-800"{% else %}"bg-info text-white"{% endif %}>
+                                {{ tx.type }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-xs">
+                            {{ inr_format(Decimal(str(tx.amount))) }}
+                        </td>
+                        <td class="py-3 px-4 text-xs">
+                            {{ tx.counterparty_account_id or 'N/A' }}
+                        </td>
+                        <td class="py-3 px-4 text-xs capitalize">{{ tx.description or '' }}</td>
+                        <td class="py-3 px-4 text-xs">
+                            {% if tx.flagged %}
+                                <span class="text-warning text-xs font-medium">Yes</span>
+                            {% else %}
+                                <span class="text-muted text-xs">No</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_users > 1 %}
+        <div class="mt-6 p-4 bg-card/50 text-center text-sm text-muted">
+            Total users in system: {{ total_users }}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="p-8 text-center text-muted">
+            <i class="fa fa-file-text-o text-4xl mb-4"></i>
+            <p>No transactions found.</p>
+            <p class="mt-2">Try adjusting your filters.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

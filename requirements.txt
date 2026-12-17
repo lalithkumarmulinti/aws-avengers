@@ -1,0 +1,28 @@
+# CloudBank Analytics - Production Requirements
+# ---------------------------------------------
+# Flask web framework
+Flask>=2.3.0
+
+# Flask-Login for user session management
+Flask-Login>=0.5.0
+
+# Werkzeug for password hashing and WSGI utilities
+Werkzeug>=2.3.0
+
+# boto3 for AWS service integration (DynamoDB, SNS)
+boto3>=1.30.0
+
+# botocore for low-level AWS client operations
+botocore>=1.30.0
+
+# python-dotenv for environment variable loading (optional)
+python-dotenv>=1.0.0
+
+# decimal is included in Python standard library - no separate package needed
+
+# For development/production server setup:
+# gunicorn - WSGI HTTP server for production deployment
+# gunicorn>=21.2.0
+
+# For Indian Rupee formatting:
+# The app uses custom Jinja2 filters - no additional packages needed

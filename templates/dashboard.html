@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - CloudBank Analytics{% endblock %}
+
+{% block content %}
+<div class="grid lg:grid-cols-12 gap-6">
+
+    <!-- Balance Card -->
+    <div class="col-span-12 md:col-span-6 lg:col-span-4 mb-6">
+        <div class="card stat-chart">
+            <div class="p-6 border-b border-border">
+                <h3 class="text-sm font-medium text-muted uppercase tracking-wider">
+                    Current Balance
+                </h3>
+            </div>
+            <div class="p-6 text-center">
+                <div class="text-4xl font-bold text-accent" id="balance-amount">
+                    {{ inr_format(current_user.balance if current_user else 0) }}
+                </div>
+                <div class="text-sm text-muted mt-2">INR</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-span-12 md:col-span-6 lg:col-span-4 mb-6">
+        <div class="card stat-card">
+            <div class="p-6 border-b border-border">
+                <h3 class="text-sm font-medium text-muted uppercase tracking-wider">
+                    Quick Actions
+                </h3>
+            </div>
+            <div class="p-6">
+                <!-- Deposit Form -->
+                <div class="mb-4">
+                    <h4 class="font-semibold mb-3">Deposit</h4>
+                    <form action="{{ url_for('deposit') }}" method="POST" class="space-y-3">
+                        <input type="hidden" name="account_id" value="{{ account_id }}">
+                        <div>
+                            <input type="number" name="amount" step="0.01" required
+                                   class="form-input w-full px-4 py-2 rounded-xl"
+                                   placeholder="Amount in INR"
+                                   min="0" required>
+                        </div>
+                        <button type="submit"
+                                class="btn-primary w-full px-6 py-2 rounded-xl text-sm font-medium">
+                            <i class="fa fa-arrow-up mr-2"></i>Deposit
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Withdrawal Form -->
+                <div>
+                    <h4 class="font-semibold mb-3">Withdraw</h4>
+                    <form action="{{ url_for('withdrawal') }}" method="POST" class="space-y-3">
+                        <input type="hidden" name="account_id" value="{{ account_id }}">
+                        <div>
+                            <input type="number" name="amount" step="0.01" required
+                                   class="form-input w-full px-4 py-2 rounded-xl"
+                                   placeholder="Amount in INR"
+                                   min="0" required>
+                        </div>
+                        <button type="submit"
+                                class="btn-primary w-full px-6 py-2 rounded-xl text-sm font-medium">
+                            <i class="fa fa-arrow-down mr-2"></i>Withdraw
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Transfer Form -->
+                <div>
+                    <h4 class="font-semibold mb-3">Transfer</h4>
+                    <form action="{{ url_for('transfer') }}" method="POST" class="space-y-3">
+                        <div class="mb-3">
+                            <label for="recipient" class="block text-xs text-muted mb-1">Recipient Account</label>
+                            <input type="text" id="recipient" name="recipient_account"
+                                   class="form-input w-full px-4 py-2 rounded-xl"
+                                   placeholder="1000xxxxxx"
+                                   required>
+                        </div>
+                        <div>
+                            <input type="number" name="amount" step="0.01" required
+                                   class="form-input w-full px-4 py-2 rounded-xl"
+                                   placeholder="Amount in INR"
+                                   min="0" required>
+                        </div>
+                        <textarea name="description" rows="2"
+                                  class="form-input w-full px-4 py-2 rounded-xl"
+                                  placeholder="Description (optional)"></textarea>
+                        <button type="submit"
+                                class="btn-primary w-full px-6 py-2 rounded-xl text-sm font-medium">
+                            <i class="fa fa-exchange mr-2"></i>Transfer
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="col-span-12 lg:col-span-8">
+        <div class="card stat-card">
+            <div class="p-6 border-b border-border">
+                <h3 class="text-sm font-medium text-muted uppercase tracking-wider">
+                    Recent Transactions
+                </h3>
+            </div>
+            <div class="p-6">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead>
+                            <tr class="text-left text-xs text-muted border-b border-border">
+                                <th class="py-3 px-4 widest">Date</th>
+                                <th class="py-3 px-4">Type</th>
+                                <th class="py-3 px-4">Amount</th>
+                                <th class="py-3 px-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in transactions reversed %}
+                            <tr class="border-b border-border last:border-0 {% if tx.flagged %}bg-card/50{% endif %}">
+                                <td class="py-3 px-4 text-xs">{{ tx.timestamp[:10] if tx.timestamp else '' }}</td>
+                                <td class="py-3 px-4 text-xs capitalize">
+                                    <span class="px-2 py-0.5 rounded text-xxs font-medium"
+                                          {% if tx.type == 'DEPOSIT %}"bg-accent-dim text-accent"{% elif tx.type == 'WITHDRAWAL %}"bg-danger text-white"{% elif tx.type == 'TRANSFER_OUT %}"bg-warning text-gray-800"{% else %}"bg-info text-white"{% endif %}>
+                                        {{ tx.type }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-xs">
+                                    {{ inr_format(Decimal(str(tx.amount))) }}
+                                </td>
+                                <td class="py-3 px-4 text-xs">
+                                    {% if tx.flagged %}
+                                        <span class="text-warning text-xs font-medium">Flagged</span>
+                                    {% else %}
+                                        <span class="text-muted text-xs">OK</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

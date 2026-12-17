@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}Compliance Dashboard - CloudBank Analytics{% endblock %}
+
+{% block content %}
+<div max-w-7xl mx-auto px-6 pb-24">
+
+    <!-- KPI Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <!-- Total Deposits -->
+        <div class="card stat-card">
+            <div class="p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-muted uppercase tracking-wider">Total Deposits</p>
+                        <p class="text-3xl font-bold text-accent mt-1">{{ inr_format(total_deposits) }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-accent-flex flex items-center justify-center">
+                        <i class="fa fa-arrow-up text-2xl text-accent"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Withdrawals -->
+        <div class="card stat-card">
+            <div class="p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-muted uppercase tracking-wider">Total Withdrawals</p>
+                        <p class="text-3xl font-bold text-warning mt-1">{{ inr_format(total_withdrawals) }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-warning-flex flex items-center justify-center">
+                        <i class="fa fa-arrow-down text-2xl text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transfer Volume -->
+        <div class="card stat-card">
+            <div class="p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-muted uppercase tracking-wider">Transfer Volume</p>
+                        <p class="text-3xl font-bold text-info mt-1">{{ inr_format(total_transfers_in + total_transfers_out) }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-info-flex flex items-center justify-center">
+                        <i class="fa fa-exchange text-2xl text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flagged Transactions -->
+        <div class="card stat-card">
+            <div class="p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-muted uppercase tracking-wider">Flagged Transactions</p>
+                        <p class="text-3xl font-bold {{ 'text-warning' if flagged_count > 0 else 'text-muted' }} mt-1">
+                            {{ flagged_count }}
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-warning-flex flex items-center justify-center">
+                        <i class="fa fa-exclamation-triangle text-2xl text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Flagged Amount -->
+        <div class="card stat-card">
+            <div class="p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-muted uppercase tracking-wider">Total Flagged Amount</p>
+                        <p class="text-3xl font-bold text-danger mt-1">{{ inr_format(total_flagged_amount) }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-danger-flex flex items-center justify-center">
+                        <i class="fa fa-exclamation-triangle text-2xl text-danger"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Transaction Volume by Type Chart -->
+        <div class="card">
+            <div class="p-6">
+                <h3 class="font-semibold text-muted mb-4">Transaction Volume by Type</h3>
+                <canvas id="typeChart" height="120"></canvas>
+            </div>
+        </div>
+
+        <!-- Daily Trend Chart -->
+        <div class="card">
+            <div class="p-6">
+                <h3 class="font-semibold text-muted mb-4">Daily Transaction Trend</h3>
+                <canvas id="dailyChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flagged Transactions Table -->
+    <div class="card">
+        <div class="p-6 border-b border-border">
+            <h3 class="font-semibold text-muted uppercase tracking-wider">
+                Flagged / High-Risk Transactions
+            </h3>
+            {% if flagged_count > 0 %}
+                <span class="text-sm text-warning ml-2 badge-analyst"> {{ flagged_count }} flagged </span>
+            {% endif %}
+        </div>
+        <div class="p-6 overflow-x-auto">
+            {% if flagged_transactions %}
+            <table class="min-w-full">
+                <thead>
+                    <tr class="text-xs text-muted border-b border-border">
+                        <th class="py-3 px-4 widest">Date</th>
+                        <th class="py-3 px-4">Type</th>
+                        <th class="py-3 px-4">Amount</th>
+                        <th class="py-3 px-4">Account</th>
+                        <th class="py-3 px-4">Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in flagged_table %}
+                    <tr class="border-b last:border-0 {% if loop.index % 2 == 0 %}bg-card/50{% endif %}">
+                        <td class="py-3 px-4 text-xs">{{ tx.timestamp[:10] if tx.timestamp else '' }}</td>
+                        <td class="py-3 px-4 text-xs capitalize">
+                            <span class="px-2 py-0.5 rounded text-xxs font-medium"
+                                  {% if tx.type == 'DEPOSIT %}"bg-accent-dim text-accent"{% elif tx.type == 'WITHDRAWAL %}"bg-danger text-white"{% elif tx.type == 'TRANSFER_OUT %}"bg-warning text-gray-800"{% else %}"bg-info text-white"{% endif %}>
+                                {{ tx.type }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-xs">
+                            {{ inr_format(Decimal(str(tx.amount))) }}
+                        </td>
+                        <td class="py-3 px-4 text-xs">
+                            {{ tx.counterparty_account_id or 'N/A' }}
+                        </td>
+                        <td class="py-3 px-4 text-xs text-warning truncate max-w-xs">
+                            {{ tx.flag_reason or 'Unknown' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p class="text-sm text-muted">No flagged transactions found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Chart JavaScript -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+
+<script>
+    // Transaction Volume by Type Chart
+    const typeData = {
+        labels: ['Deposits', 'Withdrawals', 'Transfers In', 'Transfers Out'],
+        datasets: [{
+            label: 'Volume (INR)',
+            data: [
+                {{ type_counts.DEPOSIT | string }},
+                {{ type_counts.WITHDRAWAL | string }},
+                {{ type_counts.TRANSFER_IN | string }},
+                {{ type_counts.TRANSFER_OUT | string }}
+            ],
+            backgroundColor: [
+                'rgba(0, 212, 170, 0.5)',
+                'rgba(255, 71, 87, 0.5)',
+                'rgba(56, 189, 248, 0.5)',
+                'rgba(255, 165, 2, 0.5)'
+            ],
+            borderColor: [
+                'rgba(0, 212, 170, 1)',
+                'rgba(255, 71, 87, 1)',
+                'rgba(56, 189, 248, 1)',
+                'rgba(255, 165, 2, 1)'
+            ],
+            borderWidth: 1
+        }]
+    };
+
+    const typeChartConfig = {
+        type: 'bar',
+        data: typeData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '₹' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    // Daily Trend Chart
+    const dailyLabels = {{ daily_counts | tojson }};
+    const dailyAmounts = {{ daily_amounts | tojson }};
+
+    // Sort by date
+    const sortedDays = Object.keys(dailyLabels).sort();
+    const sortedLabels = sortedDays;
+    const sortedData = sortedDays.map(day => dailyAmounts[day] || 0);
+
+    const dailyData = {
+        labels: sortedLabels,
+        datasets: [{
+            label: 'Daily Volume',
+            data: sortedData,
+            tension: 0.1,
+            fill: true,
+            backgroundColor: 'rgba(0, 212, 170, 0.2)',
+            borderColor: 'rgba(0, 212, 170, 1)',
+            pointBackgroundColor: 'rgba(0, 212, 170, 0.5)',
+            pointBorderColor: '#fff'
+        }]
+    };
+
+    const dailyChartConfig = {
+        type: 'line',
+        data: dailyData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '₹' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    // Initialize charts
+    window.addEventListener('load', function() {
+        window.typeChart = new Chart(
+            document.getElementById('typeChart'),
+            typeChartConfig
+        );
+        window.dailyChart = new Chart(
+            document.getElementById('dailyChart'),
+            dailyChartConfig
+        );
+    });
+</script>
+{% endblock %}
